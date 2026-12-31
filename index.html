@@ -1116,5 +1116,51 @@ function updateCountdown(){
 updateCountdown();setInterval(updateCountdown,1000);
 })();
 </script>
+
+<style>
+#musicBtn{position:fixed;right:14px;bottom:14px;z-index:60;border:none;border-radius:999px;
+padding:10px 16px;font-size:14px;font-weight:600;color:#fff;cursor:pointer;
+background:linear-gradient(135deg,#ff4fa3,#8b5cf6);box-shadow:0 4px 18px rgba(0,0,0,.45)}
+#musicBtn.off{background:rgba(40,40,60,.85)}
+</style>
+<button id="musicBtn" type="button">♪ 音乐开</button>
+<script>
+(function(){
+var btn=document.getElementById('musicBtn');
+var ctx=null,master=null,timer=null,step=0,playing=false;
+var chords=[[261.63,329.63,392.00],[220.00,261.63,329.63],[174.61,220.00,261.63],[196.00,246.94,293.66]];
+var melody=[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440.00,
+            523.25,659.25,783.99,880.00,783.99,659.25,587.33,523.25];
+function note(freq,time,dur,type,vol){
+  var o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0,time);
+  g.gain.linearRampToValueAtTime(vol,time+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,time+dur);
+  o.connect(g);g.connect(master);o.start(time);o.stop(time+dur+0.05);
+}
+function tick(){
+  var t=ctx.currentTime+0.05,bar=Math.floor(step/8)%4,ch=chords[bar];
+  if(step%8===0){ch.forEach(function(f){note(f,t,2.4,'triangle',0.05);});
+    note(ch[0]/2,t,2.4,'sine',0.09);}
+  note(melody[step%16],t,0.55,'sine',0.11);
+  if(step%2===0)note(ch[step/2%3]*2,t,0.3,'triangle',0.035);
+  step++;
+}
+function start(){
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain();master.gain.value=0.9;master.connect(ctx.destination);}
+  if(ctx.state==='suspended')ctx.resume();
+  if(playing)return;playing=true;step=0;tick();
+  timer=setInterval(tick,300);
+  btn.textContent='♪ 音乐开';btn.classList.remove('off');
+}
+function stop(){playing=false;clearInterval(timer);
+  btn.textContent='♪ 音乐关';btn.classList.add('off');}
+btn.addEventListener('click',function(e){e.stopPropagation();playing?stop():start();});
+window.addEventListener('pointerdown',function once(){
+  window.removeEventListener('pointerdown',once);start();});
+})();
+</script>
 </body>
 </html>
